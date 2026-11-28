@@ -5,10 +5,17 @@ import { Menu, Plus } from 'lucide-react'
 import Sidebar from '@/components/common/Sidebar'
 import UserMenu from '@/components/common/UserMenu'
 import NotificationBell from '@/features/notifications/NotificationBell'
+import { useNotificationEngine } from '@/features/notifications/useNotificationEngine'
 import Button from '@/components/ui/Button'
-// Bulle de l’assistant (P5) : décommentez ces 2 lignes après avoir vérifié le chemin du fichier
-// (cherchez « ChatBubble » avec Ctrl + P dans VS Code, probablement dans src/features/assistant/)
-// import ChatBubble from '@/features/assistant/ChatBubble'
+
+// Bulle de l’assistant (composant de P5). On cherche le fichier ChatBubble.jsx n’importe où dans src/ :
+// si P5 n’est pas encore fusionné, la bulle est simplement absente et l’application fonctionne.
+// Une fois la fusion faite, vous pouvez remplacer ces 2 lignes par un import direct, par exemple :
+//   import ChatBubble from '@/features/assistant/ChatBubble'
+const chatBubbleModule = Object.values(
+  import.meta.glob('/src/**/ChatBubble.jsx', { eager: true })
+)[0]
+const ChatBubble = chatBubbleModule?.default ?? chatBubbleModule?.ChatBubble ?? null
 
 const pageTitles = {
   '/app': 'Tableau de bord',
@@ -24,6 +31,9 @@ export default function AppLayout() {
   const [menuOpen, setMenuOpen] = useState(false)
   const { pathname } = useLocation()
   const title = pageTitles[pathname.replace(/\/+$/, '')] ?? ''
+
+  // Rappels, échéances, retards et conflits : vérifiés pendant que l’application est ouverte
+  useNotificationEngine(pathname)
 
   // Ferme le tiroir (mobile) avec Échap
   useEffect(() => {
@@ -81,7 +91,7 @@ export default function AppLayout() {
         </main>
       </div>
 
-      {/* <ChatBubble /> */}
+      {ChatBubble && <ChatBubble />}
     </div>
   )
 }
