@@ -221,3 +221,66 @@ export function deleteAccount() {
   logout()
   return { ok: true }
 }
+
+// ---- Ajouts : mot de passe oublié (simulation sans serveur) ----
+// Sans serveur, aucun e-mail ne peut partir : le code de vérification est donc renvoyé à la page,
+// qui l’affiche à l’écran. Les demandes restent en mémoire (perdues si la page est rechargée).
+const RESET_TTL_MS = 10 * 60 * 1000 // le code est valable 10 minutes
+const RESET_MAX_ATTEMPTS = 5
+const pendingResets = new Map() // e-mail -> { code, expiresAt, attempts }
+
+function randomCode() {
+  if (globalThis.crypto?.getRandomValues) {
+    return String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000))
+  }
+  return String(Math.floor(100000 + Math.random() * 900000))
+}
+
+// Renvoie { ok: true, code } ou { ok: false, error }
+export function requestPasswordReset(email) {
+  const cleanEmail = email.trim().toLowerCase()
+  if (!listUsers().some((u) => u.email === cleanEmail)) {
+    return { ok: false, error: 'Aucun compte ne correspond à cette adresse.' }
+  }
+  const code = randomCode()
+  pendingResets.set(cleanEmail, { code, expiresAt: Date.now() + RESET_TTL_MS, attempts: 0 })
+  return { ok: true, code }
+}
+
+// Renvoie { ok: true } ou { ok: false, error }
+export async function resetPassword({ email, code, newPassword }) {
+  const cleanEmail = email.trim().toLowerCase()
+  const pending = pendingResets.get(cleanEmail)
+
+  if (!pending) return { ok: false, error: 'Aucune demande en cours. Demandez un nouveau code.' }
+  if (Date.now() > pending.expiresAt) {
+    pendingResets.delete(cleanEmail)
+    return { ok: false, error: 'Ce code a expiré. Demandez-en un nouveau.' }
+  }
+  if (String(code).trim() !== pending.code) {
+    pending.attempts += 1
+    if (pending.attempts >= RESET_MAX_ATTEMPTS) {
+      pendingResets.delete(cleanEmail)
+      return { ok: false, error: 'Trop d’essais. Demandez un nouveau code.' }
+    }
+    return { ok: false, error: 'Code incorrect.' }
+  }
+  if (newPassword.length < 8 || !/[A-Z]/.test(newPassword) || !/\d/.test(newPassword)) {
+    return {
+      ok: false,
+      error: 'Le mot de passe doit contenir au moins 8 caractères, une majuscule et un chiffre.',
+    }
+  }
+
+  const users = listUsers()
+  const index = users.findIndex((u) => u.email === cleanEmail)
+  if (index === -1) {
+    pendingResets.delete(cleanEmail)
+    return { ok: false, error: 'Compte introuvable.' }
+  }
+
+  users[index] = { ...users[index], password: await hashPassword(newPassword, users[index].id) }
+  saveUsers(users)
+  pendingResets.delete(cleanEmail) // le code ne sert qu’une fois
+  return { ok: true }
+}
