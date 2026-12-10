@@ -10,6 +10,7 @@ import ForgotPassword from '@/pages/ForgotPassword'
 import Onboarding from '@/pages/Onboarding'
 import Dashboard from '@/pages/Dashboard'
 import Planning from '@/pages/Planning'
+import FreeSlots from '@/pages/FreeSlots'
 import Activities from '@/pages/Activities'
 import Goals from '@/pages/Goals'
 import Stats from '@/pages/Stats'
@@ -35,6 +36,7 @@ export default function AppRoutes() {
         <Route path="/app" element={<AppLayout />}>
           <Route index element={<Dashboard />} />
           <Route path="planning" element={<Planning />} />
+          <Route path="free-slots" element={<FreeSlots />} />
           <Route path="activities" element={<Activities />} />
           <Route path="goals" element={<Goals />} />
           <Route path="stats" element={<Stats />} />
