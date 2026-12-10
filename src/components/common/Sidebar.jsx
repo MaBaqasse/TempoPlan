@@ -4,6 +4,7 @@ import { NavLink } from 'react-router-dom'
 import {
   CalendarClock,
   CalendarDays,
+  CalendarSearch,
   LayoutDashboard,
   ListChecks,
   Settings,
@@ -17,6 +18,7 @@ import Logo from './Logo'
 const links = [
   { to: '/app', label: 'Tableau de bord', icon: LayoutDashboard, end: true },
   { to: '/app/planning', label: 'Planning', icon: CalendarDays },
+  { to: '/app/free-slots', label: 'Créneaux libres', icon: CalendarSearch },
   { to: '/app/activities', label: 'Activités', icon: ListChecks },
   { to: '/app/goals', label: 'Objectifs', icon: Target },
   { to: '/app/stats', label: 'Suivi', icon: TrendingUp },
