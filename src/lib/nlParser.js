@@ -55,7 +55,7 @@ const RE_RANGE = /\b(?:de\s+)?(\d{1,2})\s*(?:h(?:eures?)?|:)(?![a-z])\s*(\d{2})?
 const RE_TIME = /\ba\s*(\d{1,2})\s*(?:h(?:eures?)?|:)(?![a-z])\s*(\d{2})?(?!\d)/
 const RE_NAMED_TIME = /\ba\s+(midi|minuit)\b/
 const RE_BARE_TIME = /\b(\d{1,2})\s*(?:h(?:eures?)?|:)(?![a-z])\s*(\d{2})?(?!\d)/
-const RE_DURATION_H = /\b(\d+)\s*h(?:eures?)?(?![a-z])(\d{2})?(?!\d)/
+const RE_DURATION_H = /\b(\d+)\s*h(?:eures?)?(?![a-z])(?:\s?(\d{2}))?(?!\d)/
 const RE_DURATION_MIN = /\b(\d+)\s*(?:min|minutes?)(?![a-z])/
 const RE_DEADLINE = new RegExp(`\\b(?:avant|d'ici|dici|pour|jusqu'a)\\s+(?:le\\s+)?${DATE_EXPR}`)
 const RE_DATE = new RegExp(`\\b(?:le\\s+)?${DATE_EXPR}`)
@@ -875,7 +875,7 @@ export async function localizeReply(text, lang, apiKey) {
   if (!text || !apiKey || !LANG_NAMES[lang]) return text
   const prompt =
     `Reformule ce message d'un assistant de planning en ${LANG_NAMES[lang]}, sur un ton naturel et poli. ` +
-    `Garde tels quels ce qui est entre « » (titres, noms de boutons), ainsi que les dates, heures et durees. ` +
+    `Garde tels quels uniquement les titres d'activités de l'utilisateur écrits entre « » (par exemple « Réviser les réseaux »), ainsi que les dates, heures et durees. Traduis tout le reste, y compris les expressions comme « cette réunion ». ` +
     `Garde les retours a la ligne. Reponds uniquement avec le message reformule, sans guillemets autour.\n\nMessage :\n${text}`
   const body = JSON.stringify({
     contents: [{ parts: [{ text: prompt }] }],
