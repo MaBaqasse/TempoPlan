@@ -461,7 +461,7 @@ export default function AssistantChat() {
   }
 
   return (
-    <div className="mx-auto flex h-[calc(100dvh-2rem)] max-w-4xl flex-col p-2 sm:p-4">
+    <div className="mx-auto flex h-[calc(100dvh-5rem)] max-w-4xl flex-col p-2 sm:h-[calc(100dvh-2rem)] sm:p-4">
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-card border border-primary-200 bg-white shadow-sm">
         {/* En-tête */}
         <header className="flex items-center gap-3 border-b border-primary-100 bg-primary-50 px-4 py-3">
