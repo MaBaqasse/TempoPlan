@@ -2,6 +2,8 @@
 // Ils evitent deja les conflits grace a findConflictsFor (P2).
 // A remplacer par : findFreeSlots(activities, settings, duration, deadline)
 import { findConflictsFor } from '@/lib/conflicts'
+import { suggestSlotsForTask } from '@/lib/freeSlots'
+import { getSettings } from '@/services/settingsService'
 
 const pad = (n) => String(n).padStart(2, '0')
 const toISO = (d, h) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(h)}:00`
@@ -53,33 +55,9 @@ function fixedSlots(task, activities, now) {
   return slots
 }
 
+// P4 : les creneaux des taches flexibles viennent maintenant du vrai moteur (lib/freeSlots.js).
 function flexibleSlots(task, activities, now) {
-  const { deadline, durationMin } = task
-  const deadlineDate = new Date(deadline)
-  const hours = [14, 10, 16, 9, 11, 15, 17]
-  const slots = []
-
-  // On evite la derniere minute : les jours precedents d'abord, le jour meme en dernier.
-  for (const back of [1, 2, 3, 4, 5, 6, 7, 0]) {
-    if (slots.length >= 3) break
-    const day = dayStart(deadlineDate, -back)
-    for (const h of hours) {
-      const start = toISO(day, h)
-      const startMs = new Date(start).getTime()
-      if (startMs <= now.getTime()) continue
-      if (startMs + durationMin * 60000 > deadlineDate.getTime()) continue
-      if (!endsInDay(start, durationMin) || !isFree(start, durationMin, activities)) continue
-      slots.push({
-        start,
-        reason:
-          back === 0
-            ? "Disponible le jour de l'échéance."
-            : `Disponible et ${back} jour${back > 1 ? 's' : ''} avant l'échéance.`,
-      })
-      break
-    }
-  }
-  return slots
+  return suggestSlotsForTask(task, activities, getSettings(), now, 3)
 }
 
 // Creneaux libres (au plus 3) pour une tache. Liste vide si rien n'est libre.
