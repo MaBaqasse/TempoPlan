@@ -2,6 +2,7 @@
 // phrase -> analyse -> questions si infos manquantes -> creneaux libres -> verification des conflits -> enregistrement
 import { useEffect, useRef, useState } from 'react'
 import Button from '@/components/ui/Button'
+import RescheduleModal from '@/features/reschedule/RescheduleModal'
 import { findConflictsFor } from '@/lib/conflicts'
 import {
   completeTask,
@@ -96,6 +97,7 @@ export default function AssistantChat() {
   const [pending, setPending] = useState(null) // { task, field } : question posee a l'utilisateur
   const [active, setActive] = useState(null) // derniere tache proposee (pour les corrections)
   const [flow, setFlow] = useState(null) // question en cours sur une activite existante (quand ? combien ? supprimer ?)
+  const [rescheduleOpen, setRescheduleOpen] = useState(false) // modale "Un imprévu ?"
   const endRef = useRef(null)
   const quotaUntil = useRef(0) // pas d'appel a Gemini avant cette heure
   const lastNotice = useRef(null) // evite de repeter le meme encadre a chaque message
@@ -459,7 +461,7 @@ export default function AssistantChat() {
   }
 
   return (
-    <div className="mx-auto flex h-[calc(100dvh-2rem)] max-w-4xl flex-col p-2 sm:p-4">
+    <div className="mx-auto flex h-[calc(100dvh-5rem)] max-w-4xl flex-col p-2 sm:h-[calc(100dvh-2rem)] sm:p-4">
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-card border border-primary-200 bg-white shadow-sm">
         {/* En-tête */}
         <header className="flex items-center gap-3 border-b border-primary-100 bg-primary-50 px-4 py-3">
@@ -610,8 +612,17 @@ export default function AssistantChat() {
             event.preventDefault()
             send(input)
           }}
-          className="flex items-center gap-2 border-t border-primary-100 bg-white p-3"
+          className="flex items-center gap-1.5 border-t border-primary-100 bg-white p-2 sm:gap-2 sm:p-3"
         >
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => setRescheduleOpen(true)}
+            className="shrink-0 px-3 text-sm sm:text-base"
+          >
+            <span className="sm:hidden">Imprévu ?</span>
+            <span className="hidden sm:inline">Un imprévu ?</span>
+          </Button>
           <label htmlFor="assistant-input" className="sr-only">
             Votre demande
           </label>
@@ -621,7 +632,7 @@ export default function AssistantChat() {
             value={input}
             onChange={(event) => setInput(event.target.value)}
             placeholder="Écrivez ce que vous devez faire..."
-            className="min-w-0 flex-1 rounded-full border border-primary-200 bg-primary-50/50 px-5 py-2.5 text-base text-ink placeholder:text-muted/70 focus-visible:border-primary-500 focus-visible:bg-white focus-visible:outline-2 focus-visible:outline-primary-500"
+            className="min-w-0 flex-1 rounded-full border border-primary-200 bg-primary-50/50 px-3 py-2.5 text-base text-ink placeholder:text-muted/70 focus-visible:border-primary-500 focus-visible:bg-white focus-visible:outline-2 focus-visible:outline-primary-500 sm:px-5"
           />
           <button
             type="submit"
@@ -645,6 +656,12 @@ export default function AssistantChat() {
           </button>
         </form>
       </div>
+
+      <RescheduleModal
+        open={rescheduleOpen}
+        onClose={() => setRescheduleOpen(false)}
+        onApplied={(msg) => bot(msg, { success: true })}
+      />
     </div>
   )
 }
