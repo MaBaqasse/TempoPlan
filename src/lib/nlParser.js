@@ -319,6 +319,13 @@ function addDays(date, n) {
   return d
 }
 
+// Une date ecrite sans annee et passee depuis plus de 90 jours designe l'annee suivante
+// (le 23 decembre, « 10 janvier » = janvier prochain). Une date recemment passee reste passee.
+function yearlessDate(month, day, now) {
+  const date = new Date(now.getFullYear(), month, day)
+  return date < addDays(now, -90) ? new Date(now.getFullYear() + 1, month, day) : date
+}
+
 function resolveDate(expr, now) {
   const e = expr.replace(/\s+/g, ' ').replace(/^(?:le|ce)\s+/, '').replace(/ prochain$/, '')
   if (e === 'demain') return addDays(now, 1)
@@ -333,10 +340,10 @@ function resolveDate(expr, now) {
   if (/week-?end$/.test(e)) return addDays(now, (6 - now.getDay() + 7) % 7)
   if (e in DAYS) return addDays(now, (DAYS[e] - now.getDay() + 7) % 7 || 7)
   const named = /^(\d{1,2})\s+([a-z]+)\.?$/.exec(e)
-  if (named && named[2] in MONTHS) return new Date(now.getFullYear(), MONTHS[named[2]], Number(named[1]))
+  if (named && named[2] in MONTHS) return yearlessDate(MONTHS[named[2]], Number(named[1]), now)
   const [d, m, y] = e.split('/').map(Number)
-  const year = y ? (y < 100 ? 2000 + y : y) : now.getFullYear()
-  return new Date(year, m - 1, d)
+  if (!y) return yearlessDate(m - 1, d, now)
+  return new Date(y < 100 ? 2000 + y : y, m - 1, d)
 }
 
 function detectCategory(norm) {
@@ -625,6 +632,50 @@ export function completeTask(task, field, text, now = new Date()) {
     }
   }
   return null
+}
+
+// Vrai si la tache demande un moment deja passe (heure fixe, echeance ou jour sans heure).
+export function isPast(task, now = new Date()) {
+  if (task.type === 'fixe') {
+    if (task.start) return new Date(task.start) < now
+    return Boolean(task._date) && task._date < dateStr(now)
+  }
+  return Boolean(task.deadline) && new Date(task.deadline) < now
+}
+
+// Reponse a « ce moment est deja passe » : nouvelle date et/ou nouvelle heure.
+// Renvoie la tache modifiee, ou null si le message n'est pas seulement une date ou une heure.
+export function changeDate(task, input, now = new Date()) {
+  // Tache flexible : « 2 h » seul est une duree, pas une heure.
+  const s = scan(preprocess(input), now, { loose: true, clockOnly: task.type === 'fixe' })
+  const residual = s.norm
+    .replace(/\b(non|oui|plutot|alors|finalement|mets|le|la|a|de|du|pour|avant|en|ce|cet|svp|stp|h)\b/g, ' ')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+  if (/[a-z]/.test(residual)) return null
+  let clock = s.range ? [s.range.sh, s.range.sm] : s.time ? [s.time.hh, s.time.mm] : null
+  if (!clock && s.period) clock = [PERIOD_HOUR[s.period], 0]
+  if (!s.date && !clock) {
+    if (!s.durationMin) return null
+    const { _noDuration, ...rest } = task
+    return { ...rest, durationMin: s.durationMin }
+  }
+  if (s.durationMin) {
+    const { _noDuration, ...rest } = task
+    task = { ...rest, durationMin: s.durationMin }
+  }
+
+  const old = task.type === 'fixe' ? task.start : task.deadline
+  const day = s.date ? dateStr(s.date) : old?.slice(0, 10) || task._date
+  if (task.type === 'fixe' && !task.start) {
+    if (!clock) return { ...task, _date: day }
+  }
+  if (!clock && !old) return null
+  const [h, m] = clock || [Number(old.slice(11, 13)), Number(old.slice(14, 16))]
+  const value = `${day}T${pad(h)}:${pad(m)}`
+  if (task.type === 'flexible') return { ...task, deadline: value }
+  const { _date, ...rest } = task
+  return { ...rest, start: value }
 }
 
 // Reponse courte a une question fermee ("je l'ajoute ?") : 'yes', 'no' ou null.

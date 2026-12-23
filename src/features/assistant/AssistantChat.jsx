@@ -5,7 +5,9 @@ import Button from '@/components/ui/Button'
 import RescheduleModal from '@/features/reschedule/RescheduleModal'
 import { findConflictsFor } from '@/lib/conflicts'
 import {
+  changeDate,
   completeTask,
+  isPast,
   correctTypos,
   detectLanguage,
   localizeReply,
@@ -150,12 +152,21 @@ export default function AssistantChat() {
 
   // Pose la prochaine question, ou propose des creneaux si tout est connu
   function next(task) {
+    if (isPast(task)) return askNewDate(task)
     const [field] = missingFields(task)
     return field ? ask(task, field) : propose(task)
   }
 
+  // Date ou heure deja passee : on le dit et on en demande une autre
+  function askNewDate(task) {
+    setPending({ task, field: 'newdate' })
+    setActive(null)
+    bot(say.alreadyPast(task, replyLang()))
+  }
+
   // Propose des creneaux libres pour la tache
   function propose(task) {
+    if (isPast(task)) return askNewDate(task)
     const activities = listActivities()
     const slots = getSlots(task, activities)
     const clashes = task.type === 'fixe' && task.start ? findConflictsFor(task, activities) : []
@@ -240,7 +251,10 @@ export default function AssistantChat() {
 
     // 1. Reponse a une question de l'assistant
     if (pending) {
-      const done = completeTask(pending.task, pending.field, phrase, now)
+      const done =
+        pending.field === 'newdate'
+          ? changeDate(pending.task, phrase, now)
+          : completeTask(pending.task, pending.field, phrase, now)
       if (done) return next(done)
     }
     // 2. Oui / non a la derniere proposition, puis correction ("non, 2 h")
@@ -314,6 +328,7 @@ export default function AssistantChat() {
     if (result.intent === 'goal') return bot(say.soon(replyLang()))
 
     // Reponse incomprise a une question : on repose la meme question
+    if (waiting?.field === 'newdate') return askNewDate(waiting.task)
     if (waiting) return ask(waiting.task, waiting.field, true)
 
     // Si la reponse de Gemini est deja dans la langue de l'utilisateur, pas de reformulation en plus
@@ -421,6 +436,8 @@ export default function AssistantChat() {
   function accept(index, start, force = false) {
     const base = messages[index].task
     const { _date, _noDuration, ...task } = { ...base, start }
+    // « Modifier » permet de saisir une date passee : on la refuse
+    if (new Date(start) < new Date()) return bot(todo.pastDate(replyLang()))
     if (!force) {
       const clashes = findConflictsFor(task, listActivities())
       if (clashes.length) {
