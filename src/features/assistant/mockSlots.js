@@ -48,7 +48,7 @@ function fixedSlots(task, activities, now) {
   }
   for (let offset = 1; offset <= 5 && slots.length < 3; offset++) {
     const candidate = toISO(dayStart(wanted, offset), wantedHour)
-    if (endsInDay(candidate, durationMin) && isFree(candidate, durationMin, activities)) {
+    if (new Date(candidate) > now && endsInDay(candidate, durationMin) && isFree(candidate, durationMin, activities)) {
       slots.push({ start: candidate, reason: 'Même heure, un autre jour.' })
     }
   }

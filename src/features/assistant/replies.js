@@ -106,6 +106,19 @@ export function retry(field, lang = 'fr') {
   return `${localized(lang, "Désolé, je n'ai pas bien compris.", 'Sorry, I didn’t understand.', 'عذرًا، لم أفهم.') } ${hint}`
 }
 
+// La date ou l'heure demandee est deja passee : on en demande une autre.
+export function alreadyPast(task, lang = 'fr') {
+  const value = task.start || task.deadline || `${task._date}T00:00`
+  const day = formatDay(value, lang)
+  const time = task.start || task.deadline ? formatTime(value, lang) : ''
+  return localized(
+    lang,
+    `« ${task.title} » : ${day}${time ? ` à ${time}` : ''} est déjà passé. Quelle nouvelle date (ou heure) voulez-vous ?`,
+    `“${task.title}”: ${day}${time ? ` at ${time}` : ''} has already passed. Which new date (or time) would you like?`,
+    `« ${task.title} »: ${day}${time ? ` ${time}` : ''} قد مضى. ما التاريخ أو الوقت الجديد الذي تريده؟`,
+  )
+}
+
 // Reformulation de ce que l'assistant a compris, puis invitation a choisir un creneau
 export function understood(task, clashes = [], lang = 'fr') {
   const opener = pick(
