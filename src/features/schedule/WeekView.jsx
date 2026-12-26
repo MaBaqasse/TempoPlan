@@ -1,9 +1,7 @@
 // P3 : Vue semaine
-export default function WeekView() {
-  return (
-    <div className="p-4">
-      <h1 className="text-2xl font-bold text-slate-900">WeekView</h1>
-      <p className="text-slate-600">Vue semaine</p>
-    </div>
-  )
+import TimeGrid from './TimeGrid'
+import { addDays, weekStart } from './events'
+
+export default function WeekView({ date, ...props }) {
+  return <TimeGrid days={Array.from({ length: 7 }, (_, i) => addDays(weekStart(date), i))} {...props} />
 }
