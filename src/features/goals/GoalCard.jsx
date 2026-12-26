@@ -12,7 +12,9 @@ export default function GoalCard({ goal, tasks, progress, atRisk, onToggle, onAd
     <Card as="li" title={goal.title} description={`Échéance : ${formatDateTime(goal.deadline)}`} action={<PriorityBadge score={score} />}>
       {goal.description && <p className="mb-3 text-muted">{goal.description}</p>}
       <div className="flex items-center gap-3">
-        <progress className="h-2 flex-1 accent-primary-500" max="100" value={progress.percent} aria-label="Progression" />
+        <div role="progressbar" aria-label="Progression" aria-valuenow={progress.percent} aria-valuemin={0} aria-valuemax={100} className="h-2 flex-1 overflow-hidden rounded-full bg-primary-100">
+          <div className="h-full bg-primary-500" style={{ width: `${progress.percent}%` }} />
+        </div>
         <span className="text-sm">{progress.done}/{progress.total} ({progress.percent} %)</span>
       </div>
       {atRisk && <p role="alert" className="mt-2 text-sm text-red-700">Cet objectif risque de ne pas être terminé à temps.</p>}

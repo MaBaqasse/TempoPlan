@@ -12,7 +12,7 @@ import DayView from '@/features/schedule/DayView'
 import WeekView from '@/features/schedule/WeekView'
 import MonthView from '@/features/schedule/MonthView'
 import GenerateButton from '@/features/schedule/GenerateButton'
-import { addDays, atMinute } from '@/features/schedule/events'
+import { addDays, atMinute, weekStart } from '@/features/schedule/events'
 import { findConflictsFor } from '@/lib/conflicts'
 import { normalizeSettings } from '@/lib/planningCore'
 import { getSettings } from '@/services/settingsService'
@@ -65,7 +65,7 @@ export default function Planning() {
     reschedule(activity, atMinute(day, minute))
   }
 
-  const label = date.toLocaleDateString('fr-FR', view === 'mois' ? { month: 'long', year: 'numeric' } : { day: 'numeric', month: 'long', year: 'numeric' })
+  const label = (view === 'semaine' ? weekStart(date) : date).toLocaleDateString('fr-FR', view === 'mois' ? { month: 'long', year: 'numeric' } : { day: 'numeric', month: 'long', year: 'numeric' })
   const unplaced = activities.filter((a) => !a.start && !['terminee', 'annulee'].includes(a.status))
 
   return (
